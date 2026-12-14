@@ -1,0 +1,43 @@
+(function () {
+    'use strict';
+
+    function enabled() {
+        return Lampa.Storage.field('repeat_one') === true;
+    }
+
+    function apply(v) {
+        v.loop = enabled();
+        if (!v._repeatBound) {
+            v._repeatBound = true;
+            v.addEventListener('ended', function () {
+                if (enabled()) {
+                    v.currentTime = 0;
+                    v.play();
+                }
+            });
+        }
+    }
+
+    function scan() {
+        var v = document.querySelector('video');
+        if (v) apply(v);
+    }
+
+    function start() {
+        Lampa.SettingsApi.addParam({
+            component: 'player',
+            param: { name: 'repeat_one', type: 'trigger', default: false },
+            field: {
+                name: 'Повтор видео',
+                description: 'Зацикливать текущее видео'
+            },
+            onChange: scan
+        });
+
+        new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+        setInterval(scan, 2000);
+    }
+
+    if (window.appready) start();
+    else Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') start(); });
+})();
